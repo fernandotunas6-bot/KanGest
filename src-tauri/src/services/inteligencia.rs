@@ -94,7 +94,7 @@ impl Historico {
             n += 1;
             x -= Duration::days(7);
         }
-        (n > 0).then(|| soma as f64 / n as f64)
+        (n > 0).then_some(soma as f64 / n as f64)
     }
 }
 

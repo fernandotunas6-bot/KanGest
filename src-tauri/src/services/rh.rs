@@ -1022,84 +1022,6 @@ pub async fn ferias_guardar(st: &AppState, f: FeriasIn) -> AppResult<Value> {
     Ok(json!({ "id": id }))
 }
 
-#[cfg(test)]
-mod testes {
-    use super::*;
-
-    fn tabela() -> Vec<Escalao> {
-        let e = |de, ate: Option<i64>, pf, taxa, exc| Escalao { de, ate, parcela_fixa: pf, taxa, excesso: exc };
-        vec![
-            e(0, Some(15000000), 0, 0.0, 0),
-            e(15000001, Some(20000000), 1250000, 16.0, 15000000),
-            e(20000001, Some(30000000), 3125000, 18.0, 20000000),
-            e(30000001, Some(50000000), 4925000, 19.0, 30000000),
-            e(50000001, Some(100000000), 8725000, 20.0, 50000000),
-        ]
-    }
-
-    fn rubs() -> HashMap<String, Rubrica> {
-        let r = |c: &str, t: &str, inss: bool, irt: bool, isento: i64| {
-            (c.to_string(), Rubrica { codigo: c.into(), descricao: c.into(), tipo: t.into(), incide_inss: inss, incide_irt: irt, isento_irt_ate: isento })
-        };
-        [
-            r("001", "REMUNERACAO", true, true, 0),
-            r("002", "REMUNERACAO", true, true, 3000000),
-            r("003", "REMUNERACAO", true, true, 3000000),
-            r("004", "REMUNERACAO", true, true, 0),
-            r("006", "REMUNERACAO", true, true, 0),
-            r("101", "DESCONTO", true, true, 0),
-            r("102", "DESCONTO", false, false, 0),
-        ]
-        .into_iter()
-        .collect()
-    }
-
-    fn prm() -> Parametros {
-        Parametros { inss_trabalhador: 3.0, inss_empregador: 8.0, dias_uteis: 22.0, horas_dia: 8.0, acrescimo_horas_extra: 50.0 }
-    }
-
-    #[test]
-    fn irt_por_escaloes() {
-        let t = tabela();
-        assert_eq!(irt(15000000, &t), 0); // 150 000 Kz isento
-        // 180 000 Kz → 12 500 + 16% × 30 000 = 17 300 Kz
-        assert_eq!(irt(18000000, &t), 1730000);
-        // 400 000 Kz → 49 250 + 19% × 100 000 = 68 250 Kz
-        assert_eq!(irt(40000000, &t), 6825000);
-    }
-
-    #[test]
-    fn recibo_completo() {
-        // salário 300 000, alimentação 40 000 (10 000 tributáveis), transporte 20 000 (isento)
-        let f = Funcionario {
-            salario_base: 30000000,
-            fixos: vec![("002".into(), 4000000), ("003".into(), 2000000)],
-            desconta_inss: true,
-            desconta_irt: true,
-            desconto_sindicato: 0.0,
-        };
-        let alts = vec![
-            Alteracao { rubrica: "101".into(), quantidade: 2.0, valor: 0, descricao: None },   // 2 faltas
-            Alteracao { rubrica: "006".into(), quantidade: 4.0, valor: 0, descricao: None },   // 4 horas extra
-            Alteracao { rubrica: "102".into(), quantidade: 0.0, valor: 5000000, descricao: None }, // adiantamento 50 000
-        ];
-        let r = calcular(&f, &alts, &rubs(), &prm(), &tabela());
-        let dia: f64 = 30000000.0 / 22.0; // 13 636,36
-        let faltas = (dia * 2.0).round() as i64; // 2 727 273
-        let hora: f64 = 30000000.0 / (22.0 * 8.0);
-        let he = (hora * 4.0 * 1.5).round() as i64; // 1 022 727
-        assert_eq!(r.total_remuneracoes, 30000000 + 4000000 + 2000000 + he);
-        assert_eq!(r.base_inss, 36000000 + he - faltas);
-        let inss = (r.base_inss as f64 * 0.03).round() as i64;
-        assert_eq!(r.inss_trabalhador, inss);
-        assert_eq!(r.inss_empregador, (r.base_inss as f64 * 0.08).round() as i64);
-        // base IRT = salário + excesso de alimentação (10 000) + horas extra − faltas − INSS
-        assert_eq!(r.base_irt, 30000000 + 1000000 + he - faltas - inss);
-        assert_eq!(r.irt, irt(r.base_irt, &tabela()));
-        assert_eq!(r.total_descontos, faltas + 5000000 + inss + r.irt);
-        assert_eq!(r.liquido, r.total_remuneracoes - r.total_descontos);
-    }
-}
 
 /// Vendedores para os documentos de venda (só exige sessão): funcionários activos.
 pub async fn vendedores(st: &AppState) -> AppResult<Value> {
@@ -1335,4 +1257,83 @@ pub async fn prestacao_eliminar(st: &AppState, i: IdIn) -> AppResult<Value> {
     st.exigir_perm("rh.funcionarios")?;
     sqlx::query("DELETE FROM rh_prestacoes WHERE id = ?").bind(i.id).execute(&st.pool).await?;
     Ok(Value::Null)
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    fn tabela() -> Vec<Escalao> {
+        let e = |de, ate: Option<i64>, pf, taxa, exc| Escalao { de, ate, parcela_fixa: pf, taxa, excesso: exc };
+        vec![
+            e(0, Some(15000000), 0, 0.0, 0),
+            e(15000001, Some(20000000), 1250000, 16.0, 15000000),
+            e(20000001, Some(30000000), 3125000, 18.0, 20000000),
+            e(30000001, Some(50000000), 4925000, 19.0, 30000000),
+            e(50000001, Some(100000000), 8725000, 20.0, 50000000),
+        ]
+    }
+
+    fn rubs() -> HashMap<String, Rubrica> {
+        let r = |c: &str, t: &str, inss: bool, irt: bool, isento: i64| {
+            (c.to_string(), Rubrica { codigo: c.into(), descricao: c.into(), tipo: t.into(), incide_inss: inss, incide_irt: irt, isento_irt_ate: isento })
+        };
+        [
+            r("001", "REMUNERACAO", true, true, 0),
+            r("002", "REMUNERACAO", true, true, 3000000),
+            r("003", "REMUNERACAO", true, true, 3000000),
+            r("004", "REMUNERACAO", true, true, 0),
+            r("006", "REMUNERACAO", true, true, 0),
+            r("101", "DESCONTO", true, true, 0),
+            r("102", "DESCONTO", false, false, 0),
+        ]
+        .into_iter()
+        .collect()
+    }
+
+    fn prm() -> Parametros {
+        Parametros { inss_trabalhador: 3.0, inss_empregador: 8.0, dias_uteis: 22.0, horas_dia: 8.0, acrescimo_horas_extra: 50.0 }
+    }
+
+    #[test]
+    fn irt_por_escaloes() {
+        let t = tabela();
+        assert_eq!(irt(15000000, &t), 0); // 150 000 Kz isento
+        // 180 000 Kz → 12 500 + 16% × 30 000 = 17 300 Kz
+        assert_eq!(irt(18000000, &t), 1730000);
+        // 400 000 Kz → 49 250 + 19% × 100 000 = 68 250 Kz
+        assert_eq!(irt(40000000, &t), 6825000);
+    }
+
+    #[test]
+    fn recibo_completo() {
+        // salário 300 000, alimentação 40 000 (10 000 tributáveis), transporte 20 000 (isento)
+        let f = Funcionario {
+            salario_base: 30000000,
+            fixos: vec![("002".into(), 4000000), ("003".into(), 2000000)],
+            desconta_inss: true,
+            desconta_irt: true,
+            desconto_sindicato: 0.0,
+        };
+        let alts = vec![
+            Alteracao { rubrica: "101".into(), quantidade: 2.0, valor: 0, descricao: None },   // 2 faltas
+            Alteracao { rubrica: "006".into(), quantidade: 4.0, valor: 0, descricao: None },   // 4 horas extra
+            Alteracao { rubrica: "102".into(), quantidade: 0.0, valor: 5000000, descricao: None }, // adiantamento 50 000
+        ];
+        let r = calcular(&f, &alts, &rubs(), &prm(), &tabela());
+        let dia: f64 = 30000000.0 / 22.0; // 13 636,36
+        let faltas = (dia * 2.0).round() as i64; // 2 727 273
+        let hora: f64 = 30000000.0 / (22.0 * 8.0);
+        let he = (hora * 4.0 * 1.5).round() as i64; // 1 022 727
+        assert_eq!(r.total_remuneracoes, 30000000 + 4000000 + 2000000 + he);
+        assert_eq!(r.base_inss, 36000000 + he - faltas);
+        let inss = (r.base_inss as f64 * 0.03).round() as i64;
+        assert_eq!(r.inss_trabalhador, inss);
+        assert_eq!(r.inss_empregador, (r.base_inss as f64 * 0.08).round() as i64);
+        // base IRT = salário + excesso de alimentação (10 000) + horas extra − faltas − INSS
+        assert_eq!(r.base_irt, 30000000 + 1000000 + he - faltas - inss);
+        assert_eq!(r.irt, irt(r.base_irt, &tabela()));
+        assert_eq!(r.total_descontos, faltas + 5000000 + inss + r.irt);
+        assert_eq!(r.liquido, r.total_remuneracoes - r.total_descontos);
+    }
 }
