@@ -26,6 +26,41 @@ Os valores ficam ofuscados no executável (não aparecem numa procura de texto).
 consegue lá chegar — é a protecção habitual dos programas certificados. O que muda é que a chave deixa de estar à vista
 de qualquer pessoa que abra a base de dados ou uma cópia de segurança.
 
+## Gerar as chaves do produtor
+
+As chaves do produtor geram-se uma vez, numa máquina de confiança, **fora do repositório**:
+
+```bash
+sh scripts/gerar-chaves-produtor.sh            # cria ~/.kangest-produtor (ou a pasta que indicar)
+```
+
+| Ficheiro | Para quê | Tamanho |
+|---|---|---|
+| `agt-documentos.pem` | assina os documentos (hash do SAF-T) | 1024 bits: as regras da AGT pedem uma assinatura de 172 caracteres, o tamanho do campo `Hash` do SAF-T (`KANGEST_BITS_DOCUMENTOS` para mudar, se a AGT pedir outro) |
+| `fe-software.pem` | chave de software da Facturação Electrónica | 2048 bits no mínimo |
+| `*.pub.pem` | as públicas, que se entregam à AGT no registo do software no Portal do Parceiro | — |
+
+O script recusa uma pasta dentro de um repositório git e não substitui chaves que já existam. As privadas ficam só
+nessa máquina (e numa cópia desligada): nunca no código, no repositório, num email ou numa conversa. Uma chave privada
+que tenha sido mostrada a alguém considera-se comprometida: gera-se outra e entrega-se a pública nova (ver «Mudar de
+chave»).
+
+**De onde o programa lê a chave.** Na compilação, o `build.rs` lê a privada de `KANGEST_AGT_CHAVE_FICHEIRO` (um caminho
+fora do repositório) ou de `KANGEST_AGT_CHAVE`, e embute-a ofuscada no executável; o mesmo para
+`KANGEST_FE_CHAVE_SOFTWARE_FICHEIRO`. Para não depender do GitHub, compile a versão oficial na máquina onde estão as
+chaves:
+
+```bash
+KANGEST_AGT_CHAVE_FICHEIRO=~/.kangest-produtor/agt-documentos.pem \
+KANGEST_FE_CHAVE_SOFTWARE_FICHEIRO=~/.kangest-produtor/fe-software.pem \
+KANGEST_AGT_CERTIFICADO=<n.º da AGT> npm run tauri build
+```
+
+Os segredos do GitHub Actions (`KANGEST_AGT_CHAVE`, `KANGEST_FE_CHAVE_SOFTWARE`) são opcionais: sem eles, a compilação
+do GitHub sai como versão de desenvolvimento. A chave **não** se instala como ficheiro em cada computador das lojas ou
+dos clientes: quem abrisse esse ficheiro podia assinar documentos em nome do produtor, e as regras da AGT pedem a chave
+privada protegida dentro do programa.
+
 ## Configurar a compilação oficial
 
 No GitHub: *Settings → Secrets and variables → Actions*.
