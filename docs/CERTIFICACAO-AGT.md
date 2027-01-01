@@ -19,6 +19,7 @@ na compilação oficial, a partir de segredos do GitHub Actions.
 | N.º de validação do software na FE | dentro do programa | `KANGEST_FE_NUMERO_VALIDACAO` |
 | Chave pública das actualizações (minisign) | dentro do programa | variável `KANGEST_CHAVE_ACTUALIZACOES` |
 | Só assinar com a chave e o certificado do produtor | dentro do programa | variável `KANGEST_EXIGIR_CERTIFICACAO` = `1` |
+| NIF e nome do produtor (`ProductCompanyTaxID` e `ProductID` do SAF-T) | dentro do programa (por omissão, a KANGUELE - Comércio e Prestação de Serviços (SU), Lda, NIF 5002300486) | variáveis `KANGEST_PRODUTOR_NIF` e `KANGEST_PRODUTOR_NOME` |
 | Chave do **contribuinte** (FE) e estabelecimento | na instalação do cliente (cifrada) | — |
 
 Os valores ficam ofuscados no executável (não aparecem numa procura de texto). Não é cifra: quem desmontar o programa
@@ -57,6 +58,17 @@ Ao arrancar pela primeira vez uma versão com a chave do produtor:
 
 Em *Configurações → Certificação AGT* aparece a origem da chave (produtor, carregada ou de desenvolvimento) e o n.º do
 certificado, que deixa de se poder alterar quando vem com o programa.
+
+## Produtor no SAF-T
+
+O cabeçalho do SAF-T identifica quem produziu o programa: `ProductCompanyTaxID` leva o NIF do produtor (não o da
+empresa cliente) e `ProductID` leva `KanGest/<nome do produtor>`. Se o produtor registado na AGT for outro, defina as
+variáveis `KANGEST_PRODUTOR_NIF` e `KANGEST_PRODUTOR_NOME` antes de compilar:
+
+```bash
+gh variable set KANGEST_PRODUTOR_NIF -R fernandotunas6-bot/KanGest --body "…"
+gh variable set KANGEST_PRODUTOR_NOME -R fernandotunas6-bot/KanGest --body "…"
+```
 
 ## HashControl
 

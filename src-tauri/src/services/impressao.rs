@@ -367,9 +367,9 @@ pub(super) fn rodape_agt(d: &Value) -> Option<String> {
     let campo = if importado { "certificado_anterior" } else { "certificado" };
     let cert = txt(&d["empresa"], campo);
     Some(if importado {
-        format!("{ctrl}-Processado por programa válido n.º {}", if cert.is_empty() { "(KIGEST)".into() } else { cert })
+        format!("{ctrl}-Processado por programa validado n.º {}", if cert.is_empty() { "(KIGEST)".into() } else { cert })
     } else {
-        format!("{ctrl}-Processado por programa válido n.º {}/AGT", if cert.is_empty() { "(por certificar)".into() } else { cert })
+        format!("{ctrl}-Processado por programa validado n.º {}/AGT", if cert.is_empty() { "(por certificar)".into() } else { cert })
     })
 }
 

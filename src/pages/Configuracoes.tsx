@@ -1102,7 +1102,7 @@ function Agt() {
           hint={
             data?.certificado_embutido
               ? "Vem com esta versão do KanGest (certificado do produtor)."
-              : "Ex.: 123 — aparece como “Processado por programa válido n.º 123/AGT”."
+              : "Ex.: 123 — aparece como “Processado por programa validado n.º 123/AGT”."
           }
         >
           <div className="flex gap-2">

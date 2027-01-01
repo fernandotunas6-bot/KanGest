@@ -258,9 +258,9 @@ fn cabecalho(x: &mut String, emp: &sqlx::sqlite::SqliteRow, nif: &str, de: &str,
     el(x, 4, "CurrencyCode", "AOA");
     el(x, 4, "DateCreated", &db::hoje());
     el(x, 4, "TaxEntity", "Global");
-    el(x, 4, "ProductCompanyTaxID", nif);
+    el(x, 4, "ProductCompanyTaxID", crate::produtor::nif());
     el(x, 4, "SoftwareValidationNumber", cert);
-    el(x, 4, "ProductID", "KanGest/KanGest");
+    el(x, 4, "ProductID", &crate::produtor::product_id());
     el(x, 4, "ProductVersion", VERSAO);
     if let Some(t) = emp.get::<Option<String>, _>("telefone").filter(|s| !s.is_empty()) {
         el(x, 4, "Telephone", &t);

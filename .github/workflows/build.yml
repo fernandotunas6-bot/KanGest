@@ -187,6 +187,9 @@ jobs:
           # públicos: variáveis do repositório (Settings → Secrets and variables → Actions → Variables)
           KANGEST_CHAVE_ACTUALIZACOES: ${{ vars.KANGEST_CHAVE_ACTUALIZACOES }}
           KANGEST_EXIGIR_CERTIFICACAO: ${{ vars.KANGEST_EXIGIR_CERTIFICACAO }}
+          # produtor do software no SAF-T (ProductCompanyTaxID e ProductID); vazio = KANGUELE (src-tauri/src/produtor.rs)
+          KANGEST_PRODUTOR_NIF: ${{ vars.KANGEST_PRODUTOR_NIF }}
+          KANGEST_PRODUTOR_NOME: ${{ vars.KANGEST_PRODUTOR_NOME }}
           # Selo de integridade: a pública vai compilada no executável; a privada só serve ao scripts/selar-executavel.mjs
           KANGEST_SELO_PUBLICA: ${{ secrets.KANGEST_SELO_PUBLICA }}
           KANGEST_SELO_PRIVADA: ${{ secrets.KANGEST_SELO_PRIVADA }}
