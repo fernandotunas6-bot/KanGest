@@ -15,3 +15,6 @@ site/actualizacoes/
 # cópias da D1 do servidor de licenças (servidor-licencas/copia-d1.mjs): têm os dados dos clientes
 d1-*.json
 d1-*.sql
+
+# chaves privadas do produtor: nunca no repositório (docs/CERTIFICACAO-AGT.md)
+*.pem
