@@ -17,6 +17,7 @@
 //! | `KANGEST_FE_NUMERO_VALIDACAO` | n.º de validação do software na Facturação Electrónica |
 //! | `KANGEST_CHAVE_ACTUALIZACOES` | chave pública minisign das actualizações |
 //! | `KANGEST_EXIGIR_CERTIFICACAO=1` | recusa assinar documentos sem a chave e o certificado do produtor |
+//! | `KANGEST_PRODUTOR_NIF`, `KANGEST_PRODUTOR_NOME` | produtor do software no SAF-T (não são segredos; lidos em `produtor.rs`) |
 //!
 //! Sem estas variáveis (compilação de desenvolvimento) o programa funciona como antes: gera uma chave
 //! de desenvolvimento e aceita a configuração feita no próprio programa.
